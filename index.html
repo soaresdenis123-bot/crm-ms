@@ -322,9 +322,11 @@ function draw(l,isEdit){iaFiles=[];const ci=Math.max(0,sIdx(l.stage));const e=l.
    :'<div style="margin:0 0 16px;padding:14px 15px;border-radius:11px;background:var(--chip);border:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div style="font-weight:700;font-size:13px">Lead ganho 🎉</div><div style="font-size:11.5px;color:var(--ink2)">Cria a obra no Prumo já com os dados deste cliente.</div></div><button class="btn" id="prumobtn" onclick="enviarProPrumo()">🏗 Criar obra no Prumo</button></div>')
    :'';
  const msc='<div style="margin:0 0 16px"><button class="btn ghost" style="font-size:12.5px" onclick="copiarMonteSuaCasa()">📋 Copiar link do Monte sua casa</button> <span style="font-size:11px;color:var(--muted)">pro cliente preencher e enriquecer este lead</span></div>';
+ const pdfs=(l.arquivos||[]).filter(a=>/\.(pdf|png|jpe?g|webp)$/i.test(a.nome||'')).length;
+ const pdfInfo=pdfs?('<span style="font-size:11px;color:var(--green);font-weight:600">'+pdfs+' doc(s) anexado(s) — a IA vai ler</span>'):'<span style="font-size:11px;color:var(--muted)">sem documento ainda — anexe o memorial/projeto pra ficar preciso</span>';
  const orc=ganho?'':(l.orcamento_id
    ?'<div style="margin:0 0 16px;padding:12px 15px;border-radius:11px;background:rgba(127,168,102,.14);border:1px solid var(--line);color:var(--green);font-weight:700;font-size:13px">✓ Orçamento já solicitado no Prumo <span style="font-weight:400;color:var(--ink2)">— a equipe coloca os preços lá</span></div>'
-   :'<div style="margin:0 0 16px;padding:14px 15px;border-radius:11px;background:var(--chip);border:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div style="font-weight:700;font-size:13px">Solicitar orçamento 🧾</div><div style="font-size:11.5px;color:var(--ink2)">A IA lê os dados do lead e monta o escopo (itens + quantidades) no Prumo. A equipe coloca os preços.</div></div><button class="btn" id="orcbtn" onclick="criarOrcamento()">🧾 Criar orçamento no Prumo</button></div>');
+   :'<div style="margin:0 0 16px;padding:14px 15px;border-radius:11px;background:var(--chip);border:1px solid var(--line)"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div style="font-weight:700;font-size:13px">Solicitar orçamento 🧾</div><div style="font-size:11.5px;color:var(--ink2)">A IA lê o memorial/projeto + o catálogo de fornecedores, monta o quantitativo e já puxa o preço onde o produto existe.</div></div><button class="btn" id="orcbtn" onclick="criarOrcamento()">🧾 Criar orçamento no Prumo</button></div>'+(isEdit?'<div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><input type="file" id="meminp" accept="application/pdf,image/*" multiple style="display:none" onchange="subir(this.files)"><label for="meminp" style="cursor:pointer;color:var(--terra-d);font-weight:600;font-size:12.5px">📄 Subir memorial / projeto (PDF)</label>'+pdfInfo+'</div>':'')+'</div>');
  const d=document.getElementById('drawer');
  const fotos=(l.arquivos||[]).filter(a=>a.tipo==='image');const docs=(l.arquivos||[]).filter(a=>a.tipo!=='image');
  let gal=fotos.length?('<div class="galgrid">'+fotos.map((a,k)=>'<div class="galitem"><img id="thumb_'+k+'" title="'+esc(a.nome)+'" onclick="baixar(\''+esc(a.path)+'\')">'+(isEdit?'<span class="galrm" onclick="rmPath(\''+esc(a.path)+'\')">×</span>':'')+'</div>').join('')+'</div>'):'<div style="color:var(--muted);font-size:12px;padding:4px 0">Nenhuma foto/referência ainda.</div>';
@@ -407,10 +409,12 @@ async function criarOrcamento(){
  if(!editing){return toast('Salve o lead primeiro.')}
  if(!confirm('A IA vai ler os dados deste lead e montar o escopo do orçamento no Prumo (sem preços — a equipe preenche lá). Criar agora?'))return;
  const btn=document.getElementById('orcbtn');if(btn){btn.textContent='A IA está montando…';btn.disabled=true}
+ const resetBtn=()=>{if(btn){btn.textContent='🧾 Criar orçamento no Prumo';btn.disabled=false}};
  let data,error;try{const r=await sb.functions.invoke('sugerir-orcamento',{body:{lead_id:editing}});data=r.data;error=r.error}catch(e){error=e}
- if(error||!data||data.error){if(btn){btn.textContent='🧾 Criar orçamento no Prumo';btn.disabled=false}return toast('Erro: '+((data&&data.error)||(error&&error.message)||'falhou'))}
+ if(error||!data||data.error){resetBtn();return toast('Erro: '+((data&&data.error)||(error&&error.message)||'falhou'))}
  if(data.ja_existia){toast('Esse lead já tinha orçamento no Prumo.')}
- else{alert('Orçamento '+(data.numero||'')+' criado no Prumo com '+(data.qtd_itens||0)+' itens.\n\nAbra o Prumo em Orçamentos pra colocar os preços e enviar pro cliente.')}
+ else if(data.ok&&data.orcamento_id){alert('Orçamento '+(data.numero||'')+' criado no Prumo.\n\n• '+(data.qtd_itens||0)+' itens'+(data.com_pdf?' (lendo '+data.com_pdf+' documento(s))':'')+'\n• '+(data.com_preco||0)+' com preço do catálogo, o resto a equipe preenche\n\nAbra o Prumo em Orçamentos pra fechar os preços e enviar pro cliente.')}
+ else{resetBtn();return toast('A função respondeu mas não criou o orçamento. Confira se o código da Edge Function sugerir-orcamento foi mesmo publicado (Deploy).')}
  await loadLeads();const s=leads.find(x=>x.id===editing);if(s)draw(s,true);
 }
 
