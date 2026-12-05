@@ -203,7 +203,7 @@ let leads=[], cur='pipe', fOrigem='', fResp='';
 const fromDB=r=>({id:r.id,fonte_id:r.fonte_id,nome:r.nome,contato:r.contato,email:r.email,origem:r.origem,temp:r.temp||'morno',
  stage:r.stage||'site',resp:r.resp||'Atendente',terreno:r.terreno,arquiteto:r.arquiteto,financiamento:r.financiamento,
  prazo:r.prazo,valor:+r.valor||0,indicadoPor:r.indicado_por,orcamentoDesejado:+r.orcamento_desejado||0,briefing:r.briefing,
- tecnico:r.tecnico||{},arquivos:r.arquivos||[],est:r.est||{},notas:r.notas||[],entrouEm:r.entrou_em,prox:r.prox,proxData:r.prox_data,obra_id:r.obra_id});
+ tecnico:r.tecnico||{},arquivos:r.arquivos||[],est:r.est||{},notas:r.notas||[],entrouEm:r.entrou_em,prox:r.prox,proxData:r.prox_data,obra_id:r.obra_id,orcamento_id:r.orcamento_id});
 const toDB=l=>({nome:l.nome,contato:l.contato,email:l.email,origem:l.origem,temp:l.temp,stage:l.stage,resp:l.resp,
  terreno:l.terreno,arquiteto:l.arquiteto,financiamento:l.financiamento,prazo:l.prazo,valor:l.valor||0,
  indicado_por:l.indicadoPor,orcamento_desejado:l.orcamentoDesejado||0,briefing:l.briefing,tecnico:l.tecnico||{},arquivos:l.arquivos||[],
@@ -322,11 +322,14 @@ function draw(l,isEdit){iaFiles=[];const ci=Math.max(0,sIdx(l.stage));const e=l.
    :'<div style="margin:0 0 16px;padding:14px 15px;border-radius:11px;background:var(--chip);border:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div style="font-weight:700;font-size:13px">Lead ganho 🎉</div><div style="font-size:11.5px;color:var(--ink2)">Cria a obra no Prumo já com os dados deste cliente.</div></div><button class="btn" id="prumobtn" onclick="enviarProPrumo()">🏗 Criar obra no Prumo</button></div>')
    :'';
  const msc='<div style="margin:0 0 16px"><button class="btn ghost" style="font-size:12.5px" onclick="copiarMonteSuaCasa()">📋 Copiar link do Monte sua casa</button> <span style="font-size:11px;color:var(--muted)">pro cliente preencher e enriquecer este lead</span></div>';
+ const orc=ganho?'':(l.orcamento_id
+   ?'<div style="margin:0 0 16px;padding:12px 15px;border-radius:11px;background:rgba(127,168,102,.14);border:1px solid var(--line);color:var(--green);font-weight:700;font-size:13px">✓ Orçamento já solicitado no Prumo <span style="font-weight:400;color:var(--ink2)">— a equipe coloca os preços lá</span></div>'
+   :'<div style="margin:0 0 16px;padding:14px 15px;border-radius:11px;background:var(--chip);border:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div style="font-weight:700;font-size:13px">Solicitar orçamento 🧾</div><div style="font-size:11.5px;color:var(--ink2)">A IA lê os dados do lead e monta o escopo (itens + quantidades) no Prumo. A equipe coloca os preços.</div></div><button class="btn" id="orcbtn" onclick="criarOrcamento()">🧾 Criar orçamento no Prumo</button></div>');
  const d=document.getElementById('drawer');
  const fotos=(l.arquivos||[]).filter(a=>a.tipo==='image');const docs=(l.arquivos||[]).filter(a=>a.tipo!=='image');
  let gal=fotos.length?('<div class="galgrid">'+fotos.map((a,k)=>'<div class="galitem"><img id="thumb_'+k+'" title="'+esc(a.nome)+'" onclick="baixar(\''+esc(a.path)+'\')">'+(isEdit?'<span class="galrm" onclick="rmPath(\''+esc(a.path)+'\')">×</span>':'')+'</div>').join('')+'</div>'):'<div style="color:var(--muted);font-size:12px;padding:4px 0">Nenhuma foto/referência ainda.</div>';
  let fileList=docs.length?docs.map(a=>'<div class="filerow"><span>📎</span><span class="fi">'+esc(a.nome)+'</span>'+(a.size?'<span style="color:var(--muted);font-size:11px">'+Math.round(a.size/1024)+' KB</span>':'')+'<a onclick="baixar(\''+esc(a.path)+'\')">baixar</a><span class="rm" onclick="rmPath(\''+esc(a.path)+'\')">remover</span></div>').join(''):'<div style="color:var(--muted);font-size:12px;padding:4px 0">Nenhum arquivo ainda.</div>';
- d.innerHTML='<div class="dh"><div><h2>'+esc(l.nome||'Novo lead')+'</h2><div class="dmeta"><span class="stbadge" style="background:'+STAGES[ci].c+'33;color:'+STAGES[ci].c+'">'+STAGES[ci].nm+'</span><span class="who"><span class="ava">'+initials(l.resp||'A')+'</span>'+esc(l.resp||'')+'</span>'+(l.entrouEm?'<span>Entrou '+fmt(l.entrouEm)+'</span>':'')+'</div></div><button class="x" onclick="closeD()">×</button></div>'+jr+prumo+msc+
+ d.innerHTML='<div class="dh"><div><h2>'+esc(l.nome||'Novo lead')+'</h2><div class="dmeta"><span class="stbadge" style="background:'+STAGES[ci].c+'33;color:'+STAGES[ci].c+'">'+STAGES[ci].nm+'</span><span class="who"><span class="ava">'+initials(l.resp||'A')+'</span>'+esc(l.resp||'')+'</span>'+(l.entrouEm?'<span>Entrou '+fmt(l.entrouEm)+'</span>':'')+'</div></div><button class="x" onclick="closeD()">×</button></div>'+jr+prumo+orc+msc+
   '<div class="sec">Dados &amp; qualificação</div><div class="frow">'+F.map(f=>fld(f,l[f[0]])).join('')+
    '<div class="f full"><label>Estágio</label><select id="f_stage">'+js.map(s=>'<option value="'+s.id+'"'+(s.id===l.stage?' selected':'')+'>'+s.nm+'</option>').join('')+'</select></div></div>'+
   '<div class="sec">Projeto escolhido no site (editável)</div><div class="frow">'+FSITE.map(f=>sfld(f[0],f[1],e[f[0].slice(4)])).join('')+'</div>'+
@@ -396,6 +399,18 @@ async function enviarProPrumo(){
  const {data,error}=await sb.rpc('criar_obra_do_lead',{p_lead_id:editing});
  if(error){if(btn){btn.textContent='🏗 Criar obra no Prumo';btn.disabled=false}return toast('Erro: '+error.message)}
  toast('Obra criada no Prumo ✓');
+ await loadLeads();const s=leads.find(x=>x.id===editing);if(s)draw(s,true);
+}
+
+// Caso 2 / S4 — cria a solicitação de orçamento no Prumo (IA sugere os itens)
+async function criarOrcamento(){
+ if(!editing){return toast('Salve o lead primeiro.')}
+ if(!confirm('A IA vai ler os dados deste lead e montar o escopo do orçamento no Prumo (sem preços — a equipe preenche lá). Criar agora?'))return;
+ const btn=document.getElementById('orcbtn');if(btn){btn.textContent='A IA está montando…';btn.disabled=true}
+ let data,error;try{const r=await sb.functions.invoke('sugerir-orcamento',{body:{lead_id:editing}});data=r.data;error=r.error}catch(e){error=e}
+ if(error||!data||data.error){if(btn){btn.textContent='🧾 Criar orçamento no Prumo';btn.disabled=false}return toast('Erro: '+((data&&data.error)||(error&&error.message)||'falhou'))}
+ if(data.ja_existia){toast('Esse lead já tinha orçamento no Prumo.')}
+ else{alert('Orçamento '+(data.numero||'')+' criado no Prumo com '+(data.qtd_itens||0)+' itens.\n\nAbra o Prumo em Orçamentos pra colocar os preços e enviar pro cliente.')}
  await loadLeads();const s=leads.find(x=>x.id===editing);if(s)draw(s,true);
 }
 
