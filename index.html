@@ -321,11 +321,12 @@ function draw(l,isEdit){iaFiles=[];const ci=Math.max(0,sIdx(l.stage));const e=l.
    ?'<div style="margin:0 0 16px;padding:12px 15px;border-radius:11px;background:rgba(127,168,102,.14);border:1px solid var(--line);color:var(--green);font-weight:700;font-size:13px">✓ Obra já criada no Prumo</div>'
    :'<div style="margin:0 0 16px;padding:14px 15px;border-radius:11px;background:var(--chip);border:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:160px"><div style="font-weight:700;font-size:13px">Lead ganho 🎉</div><div style="font-size:11.5px;color:var(--ink2)">Cria a obra no Prumo já com os dados deste cliente.</div></div><button class="btn" id="prumobtn" onclick="enviarProPrumo()">🏗 Criar obra no Prumo</button></div>')
    :'';
+ const msc='<div style="margin:0 0 16px"><button class="btn ghost" style="font-size:12.5px" onclick="copiarMonteSuaCasa()">📋 Copiar link do Monte sua casa</button> <span style="font-size:11px;color:var(--muted)">pro cliente preencher e enriquecer este lead</span></div>';
  const d=document.getElementById('drawer');
  const fotos=(l.arquivos||[]).filter(a=>a.tipo==='image');const docs=(l.arquivos||[]).filter(a=>a.tipo!=='image');
  let gal=fotos.length?('<div class="galgrid">'+fotos.map((a,k)=>'<div class="galitem"><img id="thumb_'+k+'" title="'+esc(a.nome)+'" onclick="baixar(\''+esc(a.path)+'\')">'+(isEdit?'<span class="galrm" onclick="rmPath(\''+esc(a.path)+'\')">×</span>':'')+'</div>').join('')+'</div>'):'<div style="color:var(--muted);font-size:12px;padding:4px 0">Nenhuma foto/referência ainda.</div>';
  let fileList=docs.length?docs.map(a=>'<div class="filerow"><span>📎</span><span class="fi">'+esc(a.nome)+'</span>'+(a.size?'<span style="color:var(--muted);font-size:11px">'+Math.round(a.size/1024)+' KB</span>':'')+'<a onclick="baixar(\''+esc(a.path)+'\')">baixar</a><span class="rm" onclick="rmPath(\''+esc(a.path)+'\')">remover</span></div>').join(''):'<div style="color:var(--muted);font-size:12px;padding:4px 0">Nenhum arquivo ainda.</div>';
- d.innerHTML='<div class="dh"><div><h2>'+esc(l.nome||'Novo lead')+'</h2><div class="dmeta"><span class="stbadge" style="background:'+STAGES[ci].c+'33;color:'+STAGES[ci].c+'">'+STAGES[ci].nm+'</span><span class="who"><span class="ava">'+initials(l.resp||'A')+'</span>'+esc(l.resp||'')+'</span>'+(l.entrouEm?'<span>Entrou '+fmt(l.entrouEm)+'</span>':'')+'</div></div><button class="x" onclick="closeD()">×</button></div>'+jr+prumo+
+ d.innerHTML='<div class="dh"><div><h2>'+esc(l.nome||'Novo lead')+'</h2><div class="dmeta"><span class="stbadge" style="background:'+STAGES[ci].c+'33;color:'+STAGES[ci].c+'">'+STAGES[ci].nm+'</span><span class="who"><span class="ava">'+initials(l.resp||'A')+'</span>'+esc(l.resp||'')+'</span>'+(l.entrouEm?'<span>Entrou '+fmt(l.entrouEm)+'</span>':'')+'</div></div><button class="x" onclick="closeD()">×</button></div>'+jr+prumo+msc+
   '<div class="sec">Dados &amp; qualificação</div><div class="frow">'+F.map(f=>fld(f,l[f[0]])).join('')+
    '<div class="f full"><label>Estágio</label><select id="f_stage">'+js.map(s=>'<option value="'+s.id+'"'+(s.id===l.stage?' selected':'')+'>'+s.nm+'</option>').join('')+'</select></div></div>'+
   '<div class="sec">Projeto escolhido no site (editável)</div><div class="frow">'+FSITE.map(f=>sfld(f[0],f[1],e[f[0].slice(4)])).join('')+'</div>'+
@@ -378,6 +379,14 @@ async function loadThumbs(fotos){for(let k=0;k<fotos.length;k++){try{const {data
 async function rmPath(path){let l=leads.find(x=>x.id===editing);if(!l)return;const a=(l.arquivos||[]).find(x=>x.path===path);if(!a||!confirm('Remover '+a.nome+'?'))return;
  await sb.storage.from(BUCKET).remove([path]);l.arquivos=l.arquivos.filter(x=>x.path!==path);
  await sb.from('crm_leads').update({arquivos:l.arquivos}).eq('id',editing);await loadLeads();draw(leads.find(x=>x.id===editing),true);toast('Removido.');}
+
+// Caso 1 — link do Monte sua casa amarrado ao lead
+const PRUMO_URL='https://app.msconstrucoesinteligentes.com.br';
+function copiarMonteSuaCasa(){
+ if(!editing){return toast('Salve o lead primeiro.')}
+ const url=PRUMO_URL+'/monte-sua-casa?crm='+editing;
+ navigator.clipboard.writeText(url).then(()=>alert('Link copiado! Manda pro cliente preencher:\n\n'+url)).catch(()=>prompt('Copie o link do Monte sua casa:',url));
+}
 
 // S1 — ponte: cria a obra no Prumo a partir do lead ganho
 async function enviarProPrumo(){
