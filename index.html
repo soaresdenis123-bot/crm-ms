@@ -160,6 +160,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--chip)}
   <div class="spacer"></div>
   <button class="iconbtn" title="Tema claro/escuro" onclick="toggleTheme()"><span id="themeico">☾</span></button>
   <button class="btn ghost" onclick="exportCSV(leads,'crm_ms_leads')">Exportar CSV</button>
+  <button class="btn ghost" onclick="openCadLink()">Link de cadastro</button>
   <button class="btn" onclick="openNew()">+ Novo lead</button>
   <div class="uwrap"><span id="u_email"></span><button class="btn ghost" onclick="doLogout()">Sair</button></div>
 </div>
@@ -492,5 +493,36 @@ function dl(txt,name){const blob=new Blob(['﻿'+txt],{type:'text/csv;charset=ut
 function setView(x){cur=x;['pipe','leads','tec','panel'].forEach(k=>{document.getElementById('v_'+k).classList.toggle('hidden',k!==x);document.getElementById('t_'+k).classList.toggle('on',k===x)});
  if(x==='leads')renderLeads();if(x==='tec')renderTec();if(x==='panel')renderPanel();}
 function refresh(){renderBoard();if(cur==='leads')renderLeads();if(cur==='tec')renderTec();if(cur==='panel')renderPanel();}
+</script>
+<!-- ===== Link de cadastro (modal) ===== -->
+<div id="cad_modal" class="hidden" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(10,7,3,.74);padding:18px" onclick="if(event.target===this)closeCadLink()">
+  <div style="width:100%;max-width:440px;background:var(--drawer,#1b140d);border:1px solid var(--line,rgba(201,135,63,.22));border-radius:16px;padding:22px 20px;box-shadow:0 24px 70px rgba(0,0,0,.55);font-family:'Montserrat',system-ui,Arial,sans-serif">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <b style="font-size:17px;color:var(--ink,#f0e7d8)">Link de cadastro</b>
+      <button onclick="closeCadLink()" style="background:none;border:none;color:var(--ink2,#cbb89c);font-size:24px;line-height:1;cursor:pointer">&times;</button>
+    </div>
+    <div style="font-size:12.5px;color:var(--ink2,#cbb89c);line-height:1.5;margin-bottom:16px">Mande este link pro cliente se cadastrar. Escolha a origem pra saber de onde ele veio no funil.</div>
+    <label style="display:block;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2,#cbb89c);margin-bottom:6px">Origem (funil)</label>
+    <input id="cad_origem" list="cad_origens" placeholder="Ex.: Conversa (deixe vazio p/ link geral)" oninput="cadRefresh()" style="width:100%;margin-bottom:14px;padding:11px 12px;border-radius:10px;border:1px solid var(--line,rgba(201,135,63,.22));background:var(--field,rgba(255,255,255,.05));color:var(--ink,#f0e7d8);font-family:inherit;font-size:14px;outline:none">
+    <datalist id="cad_origens"><option value="Conversa"></option><option value="Indicacao"></option><option value="Instagram"></option><option value="WhatsApp"></option><option value="Facebook"></option><option value="Trafego"></option></datalist>
+    <div style="display:flex;gap:8px;margin-bottom:18px">
+      <input id="cad_url" readonly onclick="this.select()" style="flex:1;min-width:0;padding:11px 12px;border-radius:10px;border:1px solid var(--line,rgba(201,135,63,.22));background:rgba(255,255,255,.03);color:var(--ink,#f0e7d8);font-family:inherit;font-size:12.5px;outline:none">
+      <button onclick="copyCad()" style="white-space:nowrap;border:none;cursor:pointer;border-radius:10px;padding:0 18px;font-family:inherit;font-weight:600;font-size:13px;color:#20140b;background:linear-gradient(135deg,var(--terra-d,#d07a52),var(--terra,#C56A44))">Copiar</button>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:9px">
+      <img id="cad_qr" alt="QR code" width="188" height="188" style="border-radius:12px;background:#fff;padding:8px">
+      <div style="font-size:11px;color:var(--muted,#9c8a70)">Aponte a câmera pra abrir o cadastro</div>
+    </div>
+  </div>
+</div>
+<script>
+function cadBase(){return location.origin+'/cadastro.html';}
+function cadLink(){var e=document.getElementById('cad_origem');var o=(e&&e.value||'').trim();var u=cadBase();if(o)u+='?origem='+encodeURIComponent(o);return u;}
+function cadRefresh(){var u=cadLink();document.getElementById('cad_url').value=u;document.getElementById('cad_qr').src='https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=1&data='+encodeURIComponent(u);}
+function openCadLink(){document.getElementById('cad_modal').classList.remove('hidden');cadRefresh();}
+function closeCadLink(){document.getElementById('cad_modal').classList.add('hidden');}
+function copyCad(){var u=cadLink();function ok(){try{toast('Link copiado!');}catch(e){}}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){var f=document.getElementById('cad_url');f.select();try{document.execCommand('copy');}catch(e){}ok();});}
+ else{var f=document.getElementById('cad_url');f.select();try{document.execCommand('copy');}catch(e){}ok();}}
 </script>
 </body></html>
